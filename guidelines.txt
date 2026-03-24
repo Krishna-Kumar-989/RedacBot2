@@ -1,0 +1,97 @@
+================================================
+STAKBOT DEPLOYMENT GUIDELINES
+================================================
+
+This document covers how to deploy your Stake-like Discord bot continuously so it stays online 24/7. 
+
+------------------------------------------------
+1. Database Hosting (MongoDB Atlas)
+------------------------------------------------
+For a global bot, you should not run a local database indefinitely unless you have a dedicated VPS.
+- Go to MongoDB Atlas (https://www.mongodb.com/cloud/atlas)
+- Create a Free Tier cluster.
+- Under Database Access, create a user with a password.
+- Under Network Access, allow access from anywhere (0.0.0.0/0).
+- Get your connection URI, it should look like:
+  `mongodb+srv://<username>:<password>@cluster0.xxxxx.mongodb.net/`
+- Update your `.env` file on your server:
+  MONGO_URI=mongodb+srv://<username>:<password>@cluster0.xxxxx.mongodb.net/
+  DB_NAME=stakbot_prod
+
+------------------------------------------------
+2. Server Hosting Options
+------------------------------------------------
+Option A: Virtual Private Server (VPS) - Recommended
+(e.g., DigitalOcean, Linode, AWS EC2, Contabo)
+1. Install Python 3.10+ and git.
+2. Clone your code.
+3. Install requirements: `pip install -r requirements.txt`
+4. Setup PM2 or Systemd to keep the bot alive:
+   -- PM2 Method (Easy) --
+   - Install Node.js & NPM
+   - Run: `npm install -g pm2`
+   - Start bot: `pm2 start bot.py --name stakbot --interpreter python3`
+   - Save process: `pm2 save` & `pm2 startup`
+
+Option B: PaaS Providers (e.g., Render, Railway)
+1. Connect your GitHub repository to Railway or Render.
+2. Set the Build Command to: `pip install -r requirements.txt`
+3. Set the Start Command to: `python bot.py`
+4. In their dashboard settings, add your Environment Variables (DISCORD_TOKEN and MONGO_URI).
+
+------------------------------------------------
+3. Discord Developer Portal Setup
+------------------------------------------------
+1. Go to https://discord.com/developers/applications
+2. Select your Bot -> "Bot" tab.
+3. Turn ON "Message Content Intent".
+4. Turn ON "Server Members Intent".
+5. Turn ON "Presence Intent".
+(Without these Intents enabled, cogs like your VC tracker might not work globally).
+
+------------------------------------------------
+4. Syncing Commands
+------------------------------------------------
+Currently, `discord.py` app_commands are generated globally on startup or locally. Global command propagation can take up to 1 hour on Discord's side. If commands don't appear in your server immediately, wait an hour or manually sync them to your specific testing server ID in `bot.py` during development.
+
+
+1. Create a New Application
+Go to the Discord Developer Portal.
+Log in with your regular Discord account.
+Click the "New Application" button in the top right corner.
+Give your application a cool name (e.g., "redacCasino") and check the Developer Terms of Service box. Click Create.
+You are now on the General Information page. Here you can upload a profile picture for your bot and add a description. Save your changes.
+2. Set Up the Bot Profile and Get Your Token
+In the left-hand menu, click on the Bot tab.
+Under the username, you will see a section called Token. Click the "Reset Token" button (and confirm "Yes, do it!").
+Your new DISCORD_TOKEN will appear. Copy this string and paste it into your .env file in place of your_bot_token_here.
+⚠️ CRITICAL: Never share this token with anyone, and never upload your .env file to public GitHub repositories! Anyone with this token controls your bot.
+
+3. Enable Privileged Gateway Intents
+Discord restricts certain data (like reading message text or seeing who is in a Voice Channel) to protect user privacy. Because your bot needs to track Voice Channels (
+
+cogs/vc.py
+), it needs these permissions enabled:
+
+Stay on the Bot tab and scroll down to the Privileged Gateway Intents section.
+Toggle ON the following settings:
+Presence Intent
+Server Members Intent
+Message Content Intent (This one isn't strictly required for Slash commands, but it's good practice for general bot functionality).
+Click the green Save Changes button at the bottom.
+4. Invite the Bot to Your Server
+To get the bot into your actual Discord server, you need an invite link:
+
+In the left-hand menu, click on OAuth2, then click URL Generator.
+Under the Scopes section, check the box for bot.
+A new section called Bot Permissions will appear below. Choose the permissions your bot needs. For a complex bot like this, checking Administrator is easiest during testing, but ideally, you'd only check the following specific permissions:
+Read Messages/View Channels
+Send Messages
+Embed Links (Crucial for the games!)
+Use External Emojis
+Connect (for VC tracking)
+Scroll to the very bottom and copy the Generated URL.
+Open a new tab in your browser, paste that URL, and select the server you want to add the bot to. You must have "Manage Server" or "Administrator" permissions in that server to invite it.
+Your bot is now ready! 🚀
+Once you have your token in the .env file, simply run python bot.py in your terminal. As soon as the terminal says "Logged in as...", the bot will come online in your Discord server!
+

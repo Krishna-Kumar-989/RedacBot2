@@ -1,0 +1,5 @@
+discord.py
+motor
+python-dotenv
+apscheduler
+dnspython
